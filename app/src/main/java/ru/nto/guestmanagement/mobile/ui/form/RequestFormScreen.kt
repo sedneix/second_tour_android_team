@@ -109,8 +109,9 @@ fun RequestFormScreen(
 
     val now = container.timeProvider.now()
 
+
+
     val clientErrors = remember(
-        submitted,
         fullName,
         phone,
         organization,
@@ -121,50 +122,48 @@ fun RequestFormScreen(
         now
     ) {
         buildMap {
-            if (submitted) {
-                if (normalizedName.length !in 5..150) {
-                    put("fullName", "Введите ФИО от 5 до 150 символов")
-                }
+            if (normalizedName.length !in 5..150) {
+                put("fullName", "Введите ФИО от 5 до 150 символов")
+            }
 
-                if (!Regex("""\+7[0-9]{10}""").matches(normalizedPhone)) {
-                    put("phone", "Введите номер в формате +79991234567")
-                }
+            if (!Regex("""\+7[0-9]{10}""").matches(normalizedPhone)) {
+                put("phone", "Введите номер в формате +79991234567")
+            }
 
-                if (normalizedOrganization.length > 150) {
-                    put("organization", "Не более 150 символов")
-                }
+            if (normalizedOrganization.length > 150) {
+                put("organization", "Не более 150 символов")
+            }
 
-                if (normalizedPurpose.length !in 5..200) {
-                    put("purpose", "Введите цель от 5 до 200 символов")
-                }
+            if (normalizedPurpose.length !in 5..200) {
+                put("purpose", "Введите цель от 5 до 200 символов")
+            }
 
-                if (validDate == null) {
-                    put("date", "Введите существующую дату в формате ДД.ММ.ГГГГ")
-                }
+            if (validDate == null) {
+                put("date", "Введите существующую дату в формате ДД.ММ.ГГГГ")
+            }
 
-                if (validDate != null) {
-                    if (startTime == null) {
-                        put("validFrom", "Введите время в формате ЧЧ:ММ")
-                    } else if (validFrom != null && validFrom.isBefore(now)) {
-                        put("validFrom", "Начало не может быть раньше текущего времени")
-                    }
+            if (startTime == null) {
+                put("validFrom", "Введите время в формате ЧЧ:ММ")
+            } else if (validFrom != null && validFrom.isBefore(now)) {
+                put("validFrom", "Начало не может быть раньше текущего времени")
+            }
 
-                    if (endTime == null) {
-                        put("validTo", "Введите время в формате ЧЧ:ММ")
-                    } else if (
-                        validFrom != null &&
-                        validTo != null &&
-                        (validTo <= validFrom || validTo.toLocalDate() != validFrom.toLocalDate())
-                    ) {
-                        put("validTo", "Окончание должно быть позже начала в тот же день")
-                    }
-                }
+            if (endTime == null) {
+                put("validTo", "Введите время в формате ЧЧ:ММ")
+            } else if (
+                validFrom != null &&
+                validTo != null &&
+                !validTo.isAfter(validFrom)
+            ) {
+                put("validTo", "Окончание должно быть позже начала в тот же день")
             }
         }
     }
 
+
     fun errorFor(field: String): String? =
-        clientErrors[field] ?: serverErrors[field]
+        (if (submitted) clientErrors[field] else null)
+            ?: serverErrors[field]
 
     fun editField(field: String, update: () -> Unit) {
         update()
@@ -197,7 +196,7 @@ fun RequestFormScreen(
             )
         }
 
-        OutlinedTextField(
+        OutlinedTextField (
             value = fullName,
             onValueChange = {
                 editField("fullName") { fullName = it }

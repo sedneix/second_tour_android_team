@@ -112,37 +112,38 @@ fun RequestListScreen(
                     }
 
                     ApiResult.Network -> {
-                        offline = true
-                        hasLoaded = true
+                        if (hasLoaded) {
+                            offline = true
+                        } else {
+                            error = "Не удалось загрузить заявки. Проверьте подключение к интернету."
+                        }
                     }
-
                     is ApiResult.Failure -> {
                         error = result.message
                             ?: "Не удалось загрузить заявки"
-                        hasLoaded = true
                     }
 
                     ApiResult.NotFound -> {
                         error = "Список заявок не найден"
-                        hasLoaded = true
                     }
 
                     is ApiResult.Conflict -> {
                         error = result.message
                             ?: "Не удалось загрузить заявки"
-                        hasLoaded = true
                     }
 
                     is ApiResult.FieldErrors -> {
                         error = "Ошибка загрузки заявок"
-                        hasLoaded = true
                     }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                offline = true
-                hasLoaded = true
+                if (hasLoaded) {
+                    offline = true
+                } else {
+                    error = "Не удалось загрузить заявки. Проверьте подключение к интернету."
+                }
             } finally {
                 if (version == refreshVersion) {
                     loading = false
@@ -303,7 +304,7 @@ fun RequestListScreen(
 
         if (hasLoaded && requests.isEmpty() && error == null && !offline) {
             Text(
-                text = "Заявок пока нет",
+                text = "Заявок нет",
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp)

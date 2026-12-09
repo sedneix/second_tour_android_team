@@ -43,9 +43,10 @@ private const val LIST = "list"
 private const val FORM = "form"
 private const val DETAILS = "details"
 
-/**
- * ViewModelStore каждой записи стека; живёт в ViewModel Activity (переживает поворот) и очищается, когда запись
- * уходит из стека, поэтому ViewModel закрытых экранов не копятся.
+/*
+ * ViewModelStore каждой записи стека переживает поворот Activity.
+ * При удалении записи из стека её ViewModelStore очищается.
+ * Локальные состояния remember экранов при переходах не сохраняются.
  */
 class NavigationStores : ViewModel() {
     private val stores = HashMap<Int, ViewModelStore>()

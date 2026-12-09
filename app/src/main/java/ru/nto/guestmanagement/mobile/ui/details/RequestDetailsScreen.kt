@@ -100,15 +100,21 @@ fun RequestDetailsScreen(
                     }
 
                     ApiResult.Network -> {
-                        offline = true
-                        error = "Нет подключения к серверу. Проверьте интернет и повторите попытку."
+                        if (details == null) {
+                            error = "Нет подключения к серверу. Проверьте интернет и повторите попытку."
+                        } else {
+                            offline = true
+                        }
                     }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                offline = true
-                error = "Не удалось связаться с сервером"
+                if (details == null) {
+                    error = "Не удалось связаться с сервером"
+                } else {
+                    offline = true
+                }
             } finally {
                 loading = false
             }
@@ -132,8 +138,9 @@ fun RequestDetailsScreen(
 
                 when (val result = api.cancel(code, requestId)) {
                     is ApiResult.Success -> {
+                        details = result.value
                         showCancelDialog = false
-                        loadDetails()
+                        cancelError = null
                     }
 
                     ApiResult.Unauthorized -> {
@@ -262,11 +269,15 @@ fun RequestDetailsScreen(
                 tag = TestIds.DETAILS_PHONE
             )
 
-            DetailField(
-                title = "Организация",
-                value = request.organization?.takeIf { it.isNotBlank() } ?: "Не указана",
-                tag = TestIds.DETAILS_ORGANIZATION
-            )
+            request.organization
+                ?.takeIf { it.isNotBlank() }
+                ?.let { organization ->
+                    DetailField(
+                        title = "Организация",
+                        value = organization,
+                        tag = TestIds.DETAILS_ORGANIZATION
+                    )
+                }
 
             DetailField(
                 title = "Цель посещения",
