@@ -241,7 +241,6 @@ fun RequestDetailsScreen(
             ) {
                 OutlinedButton(
                     onClick = { loadDetails() },
-                    enabled = !loading,
                     modifier = Modifier
                         .weight(1f)
                         .testTag(TestIds.DETAILS_REFRESH)
