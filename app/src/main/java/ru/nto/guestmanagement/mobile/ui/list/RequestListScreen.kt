@@ -119,21 +119,36 @@ fun RequestListScreen(
                         }
                     }
                     is ApiResult.Failure -> {
-                        error = result.message
-                            ?: "Не удалось загрузить заявки"
+                        if (hasLoaded) {
+                            offline = true
+                        } else {
+                            error = result.message
+                                ?: "Не удалось загрузить заявки"
+                        }
                     }
 
                     ApiResult.NotFound -> {
-                        error = "Список заявок не найден"
+                        if (hasLoaded) {
+                            offline = true
+                        } else {
+                            error = "Список заявок не найден"
+                        }
                     }
 
                     is ApiResult.Conflict -> {
-                        error = result.message
-                            ?: "Не удалось загрузить заявки"
+                        if (hasLoaded) {
+                            offline = true
+                        } else {
+                            error = result.message ?: "Не удалось загрузить заявки"
+                        }
                     }
 
                     is ApiResult.FieldErrors -> {
-                        error = "Ошибка загрузки заявок"
+                        if (hasLoaded) {
+                            offline = true
+                        } else {
+                            error = "Ошибка загрузки заявок"
+                        }
                     }
                 }
             } catch (e: CancellationException) {

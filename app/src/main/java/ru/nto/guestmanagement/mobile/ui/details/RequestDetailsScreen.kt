@@ -38,6 +38,7 @@ import ru.nto.guestmanagement.mobile.di.AppContainer
 import ru.nto.guestmanagement.mobile.ui.TestIds
 import ru.nto.guestmanagement.mobile.ui.refresh.RefreshGate
 import ru.nto.guestmanagement.mobile.ui.refresh.ResumeEffect
+import ru.nto.guestmanagement.mobile.ui.common.StatusLabel
 
 @Composable
 fun RequestDetailsScreen(
@@ -84,21 +85,36 @@ fun RequestDetailsScreen(
                     }
 
                     ApiResult.NotFound -> {
-                        error = "Заявка не найдена"
+                        if (details == null) {
+                            error = "Заявка не найдена"
+                        } else {
+                            offline = true
+                        }
                     }
 
                     is ApiResult.Conflict -> {
-                        error = result.message ?: "Не удалось загрузить заявку"
+                        if (details == null) {
+                            error = result.message ?: "Не удалось загрузить заявку"
+                        } else {
+                            offline = true
+                        }
                     }
 
                     is ApiResult.FieldErrors -> {
-                        error = "Не удалось загрузить заявку"
+                        if (details == null) {
+                            error = "Не удалось загрузить заявку"
+                        } else {
+                            offline = true
+                        }
                     }
 
                     is ApiResult.Failure -> {
-                        error = result.message ?: "Не удалось загрузить заявку"
+                        if (details == null) {
+                            error = result.message ?: "Не удалось загрузить заявку"
+                        } else {
+                            offline = true
+                        }
                     }
-
                     ApiResult.Network -> {
                         if (details == null) {
                             error = "Нет подключения к серверу. Проверьте интернет и повторите попытку."
@@ -149,29 +165,35 @@ fun RequestDetailsScreen(
                     }
 
                     ApiResult.NotFound -> {
+                        showCancelDialog = false
                         cancelError = "Заявка не найдена"
                     }
 
                     is ApiResult.Conflict -> {
+                        showCancelDialog = false
                         cancelError = "Заявка уже рассмотрена"
                         loadDetails()
                     }
 
                     is ApiResult.FieldErrors -> {
+                        showCancelDialog = false
                         cancelError = "Не удалось отменить заявку"
                     }
 
                     is ApiResult.Failure -> {
+                        showCancelDialog = false
                         cancelError = result.message ?: "Не удалось отменить заявку"
                     }
 
                     ApiResult.Network -> {
+                        showCancelDialog = false
                         cancelError = "Нет подключения к серверу. Попробуйте ещё раз."
                     }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
+                showCancelDialog = false
                 cancelError = "Не удалось связаться с сервером"
             } finally {
                 canceling = false
@@ -186,177 +208,189 @@ fun RequestDetailsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            TextButton(
-                onClick = onBack,
-                modifier = Modifier.testTag(TestIds.DETAILS_BACK)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Назад")
+                TextButton(
+                    onClick = onBack,
+                    modifier = Modifier.testTag(TestIds.DETAILS_BACK)
+                ) {
+                    Text("Назад")
+                }
+
+                Text(
+                    text = "Детали заявки",
+                    style = MaterialTheme.typography.titleLarge
+                )
             }
 
-            Text(
-                text = "Детали заявки",
-                style = MaterialTheme.typography.titleLarge
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            OutlinedButton(
-                onClick = { loadDetails() },
-                enabled = !loading,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag(TestIds.DETAILS_REFRESH)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("Обновить")
+                OutlinedButton(
+                    onClick = { loadDetails() },
+                    enabled = !loading,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag(TestIds.DETAILS_REFRESH)
+                ) {
+                    Text("Обновить")
+                }
             }
-        }
 
-        if (loading && details == null) {
-            CircularProgressIndicator()
-        }
-
-        if (offline) {
-            Text(
-                text = "Нет подключения к серверу",
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.testTag(TestIds.DETAILS_OFFLINE)
-            )
-        }
-
-        if (error != null) {
-            Text(
-                text = error.orEmpty(),
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.testTag(TestIds.DETAILS_ERROR)
-            )
-
-            Button(
-                onClick = { loadDetails() },
-                enabled = !loading,
-                modifier = Modifier.testTag(TestIds.DETAILS_RETRY)
-            ) {
-                Text("Повторить")
+            if (loading && details == null) {
+                CircularProgressIndicator()
             }
-        }
 
-        details?.let { request ->
-            DetailField(
-                title = "Номер заявки",
-                value = request.id.toString(),
-                tag = TestIds.DETAILS_ID
-            )
+            if (offline) {
+                Text(
+                    text = "Нет подключения к серверу",
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag(TestIds.DETAILS_OFFLINE)
+                )
+            }
 
-            DetailField(
-                title = "ФИО",
-                value = request.fullName,
-                tag = TestIds.DETAILS_NAME
-            )
+            if (error != null) {
+                Text(
+                    text = error.orEmpty(),
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag(TestIds.DETAILS_ERROR)
+                )
 
-            DetailField(
-                title = "Телефон",
-                value = request.phone,
-                tag = TestIds.DETAILS_PHONE
-            )
+                Button(
+                    onClick = { loadDetails() },
+                    enabled = !loading,
+                    modifier = Modifier.testTag(TestIds.DETAILS_RETRY)
+                ) {
+                    Text("Повторить")
+                }
+            }
 
-            request.organization
-                ?.takeIf { it.isNotBlank() }
-                ?.let { organization ->
-                    DetailField(
-                        title = "Организация",
-                        value = organization,
-                        tag = TestIds.DETAILS_ORGANIZATION
+            details?.let { request ->
+                DetailField(
+                    title = "Номер заявки",
+                    value = request.id.toString(),
+                    tag = TestIds.DETAILS_ID
+                )
+
+                DetailField(
+                    title = "ФИО",
+                    value = request.fullName,
+                    tag = TestIds.DETAILS_NAME
+                )
+
+                DetailField(
+                    title = "Телефон",
+                    value = request.phone,
+                    tag = TestIds.DETAILS_PHONE
+                )
+
+                request.organization
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { organization ->
+                        DetailField(
+                            title = "Организация",
+                            value = organization,
+                            tag = TestIds.DETAILS_ORGANIZATION
+                        )
+                    }
+
+                DetailField(
+                    title = "Цель посещения",
+                    value = request.purpose,
+                    tag = TestIds.DETAILS_PURPOSE
+                )
+
+                DetailField(
+                    title = "Начало посещения",
+                    value = formatDateTime(request.validFrom),
+                    tag = TestIds.DETAILS_VALID_FROM
+                )
+
+                DetailField(
+                    title = "Окончание посещения",
+                    value = formatDateTime(request.validTo),
+                    tag = TestIds.DETAILS_VALID_TO
+                )
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        text = "Статус",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    StatusLabel(
+                        status = request.status,
+                        tag = TestIds.DETAILS_STATUS
                     )
                 }
 
-            DetailField(
-                title = "Цель посещения",
-                value = request.purpose,
-                tag = TestIds.DETAILS_PURPOSE
-            )
-
-            DetailField(
-                title = "Начало посещения",
-                value = formatDateTime(request.validFrom),
-                tag = TestIds.DETAILS_VALID_FROM
-            )
-
-            DetailField(
-                title = "Окончание посещения",
-                value = formatDateTime(request.validTo),
-                tag = TestIds.DETAILS_VALID_TO
-            )
-
-            DetailField(
-                title = "Статус",
-                value = when (request.status) {
-                    RequestStatus.PENDING -> "На рассмотрении"
-                    RequestStatus.APPROVED -> "Одобрена"
-                    RequestStatus.REJECTED -> "Отклонена"
-                    RequestStatus.CANCELLED -> "Отменена"
-                },
-                tag = TestIds.DETAILS_STATUS
-            )
-
-            DetailField(
-                title = "Создана",
-                value = formatDateTime(request.createdAt),
-                tag = TestIds.DETAILS_CREATED_AT
-            )
-
-            DetailField(
-                title = "Последнее обновление",
-                value = formatDateTime(request.updatedAt),
-                tag = TestIds.DETAILS_UPDATED_AT
-            )
-
-            if (request.status == RequestStatus.REJECTED) {
                 DetailField(
-                    title = "Комментарий охраны",
-                    value = request.comment?.takeIf { it.isNotBlank() } ?: "Нет комментария",
-                    tag = TestIds.DETAILS_COMMENT
+                    title = "Создана",
+                    value = formatDateTime(request.createdAt),
+                    tag = TestIds.DETAILS_CREATED_AT
                 )
-            }
 
-            if (cancelError != null) {
-                Text(
-                    text = cancelError.orEmpty(),
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.testTag(TestIds.DETAILS_CANCEL_ERROR)
+                DetailField(
+                    title = "Последнее обновление",
+                    value = formatDateTime(request.updatedAt),
+                    tag = TestIds.DETAILS_UPDATED_AT
                 )
-            }
 
-            if (request.status == RequestStatus.PENDING) {
-                Button(
-                    onClick = {
-                        cancelError = null
-                        showCancelDialog = true
-                    },
-                    enabled = !canceling,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag(TestIds.DETAILS_CANCEL)
-                ) {
-                    Text("Отменить заявку")
+                if (request.status == RequestStatus.REJECTED) {
+                    DetailField(
+                        title = "Комментарий охраны",
+                        value = request.comment?.takeIf { it.isNotBlank() } ?: "Нет комментария",
+                        tag = TestIds.DETAILS_COMMENT
+                    )
+                }
+
+                if (canceling) {
+                    CircularProgressIndicator()
                 }
             }
-
-            if (canceling) {
-                CircularProgressIndicator()
-            }
+            Spacer(modifier = Modifier.height(8.dp))
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        if (cancelError != null) {
+            Text(
+                text = cancelError.orEmpty(),
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(TestIds.DETAILS_CANCEL_ERROR)
+            )
+        }
+
+        if (details?.status == RequestStatus.PENDING) {
+            Button(
+                onClick = {
+                    cancelError = null
+                    showCancelDialog = true
+                },
+                enabled = !canceling,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(TestIds.DETAILS_CANCEL)
+            ) {
+                Text("Отменить заявку")
+            }
+        }
     }
 
     if (showCancelDialog) {
@@ -376,7 +410,7 @@ fun RequestDetailsScreen(
                     enabled = !canceling,
                     modifier = Modifier.testTag(TestIds.DETAILS_CANCEL_CONFIRM)
                 ) {
-                    Text("Отменить")
+                    Text("Отменить заявку")
                 }
             },
             dismissButton = {
