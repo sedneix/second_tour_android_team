@@ -64,7 +64,6 @@ fun RequestDetailsScreen(
         refreshGate.launch(scope) {
             loading = true
             error = null
-            offline = false
 
             try {
                 val code = container.session.current()
@@ -77,8 +76,8 @@ fun RequestDetailsScreen(
                 when (val result = api.get(code, requestId)) {
                     is ApiResult.Success -> {
                         details = result.value
+                        offline = false
                     }
-
                     ApiResult.Unauthorized -> {
                         container.session.clear()
                         onSessionExpired()
@@ -137,13 +136,14 @@ fun RequestDetailsScreen(
         }
     }
 
+
     fun cancelRequest() {
         if (canceling) return
 
-        scope.launch {
-            canceling = true
-            cancelError = null
+        canceling = true
+        cancelError = null
 
+        scope.launch {
             try {
                 val code = container.session.current()
 
@@ -255,7 +255,7 @@ fun RequestDetailsScreen(
 
             if (offline) {
                 Text(
-                    text = "Нет подключения к серверу",
+                    text = "Нет связи",
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.testTag(TestIds.DETAILS_OFFLINE)
                 )

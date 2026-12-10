@@ -1,5 +1,6 @@
 package ru.nto.guestmanagement.mobile.ui.list
 
+import ru.nto.guestmanagement.mobile.ui.common.containerViewModel
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -23,7 +24,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -63,20 +63,16 @@ fun RequestListScreen(
     val scope = rememberCoroutineScope()
     val gate = remember { RefreshGate() }
 
-    var selectedStatus by remember {
-        mutableStateOf<RequestStatus?>(null)
-    }
-    var requests by remember {
-        mutableStateOf<List<RequestSummary>>(emptyList())
-    }
-    var loading by remember { mutableStateOf(false) }
-    var hasLoaded by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var offline by remember { mutableStateOf(false) }
-    var sessionExpiredHandled by remember { mutableStateOf(false) }
+    val screenState = containerViewModel { RequestListViewModel() }
 
-    // Версия последнего актуального обновления.
-    var refreshVersion by remember { mutableIntStateOf(0) }
+    var selectedStatus by screenState.selectedStatus
+    var requests by screenState.requests
+    var loading by screenState.loading
+    var hasLoaded by screenState.hasLoaded
+    var error by screenState.error
+    var offline by screenState.offline
+    var sessionExpiredHandled by screenState.sessionExpiredHandled
+    var refreshVersion by screenState.refreshVersion
 
     fun refresh(status: RequestStatus? = selectedStatus) {
         val version = ++refreshVersion
@@ -84,7 +80,6 @@ fun RequestListScreen(
         val job = gate.launch(scope) {
             loading = true
             error = null
-            offline = false
 
             try {
                 val code = container.session.current()
@@ -101,6 +96,7 @@ fun RequestListScreen(
                     is ApiResult.Success -> {
                         requests = result.value
                         hasLoaded = true
+                        offline = false
                     }
 
                     ApiResult.Unauthorized -> {
@@ -297,7 +293,7 @@ fun RequestListScreen(
 
         if (offline) {
             Text(
-                text = "Нет связи. Проверьте подключение к интернету.",
+                text = "Нет связи",
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier
                     .fillMaxWidth()
